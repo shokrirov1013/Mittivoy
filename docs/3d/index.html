@@ -163,7 +163,7 @@ const PLACES=[
  ["Andijon davlat universiteti","Andijan State University"],["Bobur bog'i","Babur park Andijan"]
 ];
 const CENTER=[72.3443,40.7826];
-const SPEEDS=[["Yurish",5],["Yugurish",14],["Velosiped",25],["Mashina",60]];
+const SPEEDS=[["Yurish",7],["Yugurish",14],["Velosiped",25],["Mashina",60]];
 const BOUNDS=[[72.22,40.70],[72.48,40.86]];
 const $=id=>document.getElementById(id);
 let mode='boy',started=false,speedIx=0;
@@ -171,26 +171,48 @@ const st={yaw:20,lng:CENTER[0],lat:CENTER[1],heading:20,pitch:68,zoom:20.3,movin
 try{const s=JSON.parse(localStorage.getItem('andijon3d')||'null');if(s&&s.lng>BOUNDS[0][0]&&s.lng<BOUNDS[1][0]&&s.lat>BOUNDS[0][1]&&s.lat<BOUNDS[1][1]){Object.assign(st,{lng:s.lng,lat:s.lat,heading:s.heading});mode=s.mode||mode;}}catch(e){}
 
 const map=new maplibregl.Map({
- container:'map',maxPitch:85,center:[st.lng,st.lat],zoom:13,pitch:60,bearing:0,attributionControl:{compact:true},
+ container:'map',maxPitch:78,pixelRatio:Math.min(devicePixelRatio||1,1.75),fadeDuration:0,maxTileCacheSize:120,center:[st.lng,st.lat],zoom:13,pitch:60,bearing:0,attributionControl:{compact:true},
  maxBounds:[[BOUNDS[0][0]-.3,BOUNDS[0][1]-.2],[BOUNDS[1][0]+.3,BOUNDS[1][1]+.2]],
  style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources:{
    sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'© Esri, Maxar, Earthstar Geographics'},
-   dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:15,encoding:'terrarium',attribution:'Relyef: Mapzen/AWS'},
+   _dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:15,encoding:'terrarium',attribution:'Relyef: Mapzen/AWS'},
    omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap'}
   },
   layers:[
    {id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':0.1,'raster-contrast':0.08,'raster-fade-duration':0}},
    {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:12,filter:['in','class','motorway','trunk','primary','secondary','tertiary','minor','service','path','pedestrian'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','class'],['path','pedestrian'],'rgba(255,255,255,.35)','rgba(255,236,190,.45)'],'line-width':['interpolate',['exponential',2],['zoom'],12,1,20,['match',['get','class'],['primary','trunk','motorway'],34,['secondary','tertiary'],26,['path','pedestrian'],6,16]]}},
    {id:'bld',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:14,paint:{
-    'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],6],0,'#e8dcc8',30,'#d9d4cc',80,'#c5ccd4'],
-    'fill-extrusion-height':['max',['coalesce',['get','render_height'],9],4],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.92,'fill-extrusion-vertical-gradient':true}},
+    'fill-extrusion-pattern':['case',['>=',['coalesce',['get','render_height'],9],24],'f-glass',['>=',['coalesce',['get','render_height'],9],12],['match',['%',['to-number',['id'],0],3],0,'f-flat2','f-flat'],['match',['%',['to-number',['id'],0],3],0,'f-house2',1,'f-brick','f-house']],
+    'fill-extrusion-height':['max',['coalesce',['get','render_height'],9],4],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},
    {id:'poi',type:'symbol',source:'omt','source-layer':'poi',minzoom:15,filter:['has','name'],layout:{'text-field':['coalesce',['get','name:uz'],['get','name:latin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':14,'text-anchor':'bottom','text-offset':[0,-.4],'text-max-width':9},paint:{'text-color':'#ffe58a','text-halo-color':'rgba(0,0,0,.9)','text-halo-width':2}},
    {id:'poidot',type:'circle',source:'omt','source-layer':'poi',minzoom:15,filter:['has','name'],paint:{'circle-radius':5,'circle-color':'#ffcf3f','circle-stroke-color':'#000','circle-stroke-width':1.5}},
    {id:'roadname',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:uz'],['get','name:latin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':15,'symbol-spacing':180},paint:{'text-color':'#fff','text-halo-color':'rgba(0,0,0,.8)','text-halo-width':1.5}},
    {id:'place',type:'symbol',source:'omt','source-layer':'place',layout:{'text-field':['coalesce',['get','name:uz'],['get','name:latin'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':['match',['get','class'],'city',20,'town',16,13]},paint:{'text-color':'#fff','text-halo-color':'rgba(0,0,0,.85)','text-halo-width':2}}
   ]}
 });
+function facade(wall,win,frame,cols,rows,lit){
+ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ g.fillStyle=wall;g.fillRect(0,0,64,64);
+ const cw=64/cols,rh=64/rows;
+ for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
+  const x=k*cw+cw*.2,y=r*rh+rh*.22,w=cw*.6,h=rh*.56;
+  g.fillStyle=frame;g.fillRect(x-1,y-1,w+2,h+2);
+  g.fillStyle=(Math.random()<lit)?'#f3e3a4':win;g.fillRect(x,y,w,h);
+  g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x,y,w*.45,h*.4);
+ }
+ g.fillStyle='rgba(0,0,0,.12)';for(let r=1;r<rows;r++)g.fillRect(0,r*rh-1,64,2);
+ return g.getImageData(0,0,64,64);
+}
+const FACADES={
+ 'f-glass':()=>facade('#5b7f99','#2f5470','#9fb6c6',4,4,.05),
+ 'f-flat':()=>facade('#e6dccb','#3e5568','#ffffff',3,3,.08),
+ 'f-flat2':()=>facade('#d8c3a5','#36495a','#f4efe6',3,3,.08),
+ 'f-house':()=>facade('#efe6d6','#4a5f70','#8a6a4a',2,2,.05),
+ 'f-house2':()=>facade('#f3efe8','#46606f','#c9b28e',2,2,.05),
+ 'f-brick':()=>facade('#b9774f','#3b4b57','#efe2cf',2,2,.05)
+};
+map.on('styleimagemissing',e=>{const f=FACADES[e.id];if(f&&!map.hasImage(e.id))map.addImage(e.id,{width:64,height:64,data:new Uint8Array(f().data.buffer)});});
 map.on('error',e=>console.warn('map',e&&e.error&&e.error.message));
 ['dragPan','dragRotate','keyboard','doubleClickZoom','touchPitch','boxZoom','scrollZoom','touchZoomRotate'].forEach(h=>map[h].disable());
 
@@ -249,7 +271,7 @@ const avatarLayer={
   if(!show)return;
   const u=show.userData,a=Math.sin(phase)*.65*st.moving;
   u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;
-  const off=map.queryTerrainElevation([st.lng,st.lat])||0;
+  const off=0;
   const mc=maplibregl.MercatorCoordinate.fromLngLat([st.lng,st.lat],off);
   const s=mc.meterInMercatorCoordinateUnits();
   const mpp=40075016.686*Math.cos(st.lat*Math.PI/180)/(512*Math.pow(2,map.getZoom()));
@@ -266,7 +288,6 @@ const avatarLayer={
 
 let loaded=false;
 map.once('style.load',()=>{
- map.setTerrain({source:'dem',exaggeration:1});
  try{map.setSky({'sky-color':'#6fb2e8','horizon-color':'#dcecf6','fog-color':'#e4edf2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.35,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,12,0]});}catch(e){}
  map.addLayer(avatarLayer);
  loaded=true;$('loadTxt').textContent='Tayyor! Qahramonni tanlang.';
@@ -277,11 +298,11 @@ function orbit(){if(started)return;map.setBearing((map.getBearing()+.08)%360);re
 /* ---------- start screen ---------- */
 document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('on',c.dataset.m===mode);c.onclick=()=>{mode=c.dataset.m;document.querySelectorAll('.card').forEach(x=>x.classList.toggle('on',x===c));};});
 $('go').onclick=()=>{
- started=true;st.yaw=st.heading;map.stop();map._elevationFreeze=false;$('start').style.display='none';
+ started=true;st.yaw=st.heading;map.stop();$('start').style.display='none';
  ['hud','speeds','mini'].forEach(i=>$(i).style.display='flex');$('mini').style.display='block';
  $('joy').style.display='block';
  if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('help').style.display='block';
- st.pitch=mode==='cam'?78:68;st.zoom=mode==='cam'?19.6:20.3;
+ st.pitch=mode==='cam'?74:64;st.zoom=mode==='cam'?19.4:19.9;
  setupMini();last=performance.now();requestAnimationFrame(loop);
 };
 $('bMode').onclick=()=>{started=false;$('help').style.display='none';$('start').style.display='flex';$('go').textContent='Davom etish';$('loadTxt').textContent='';['hud','speeds','joy','mini','panel'].forEach(i=>$(i).style.display='none');};
@@ -321,7 +342,7 @@ function jmove(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.
 // drag on map = look around
 const cv=map.getCanvasContainer();let drag=null;
 cv.addEventListener('pointerdown',e=>{if(!started||drag||pinch)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
-addEventListener('pointermove',e=>{if(!drag||pinch||e.pointerId!==drag.id)return;st.heading=(st.heading+(e.clientX-drag.x)*(e.pointerType==='touch'?.35:.25)+360)%360;st.pitch=Math.min(84,Math.max(30,st.pitch-(e.clientY-drag.y)*.2));drag.x=e.clientX;drag.y=e.clientY;});
+addEventListener('pointermove',e=>{if(!drag||pinch||e.pointerId!==drag.id)return;st.heading=(st.heading+(e.clientX-drag.x)*(e.pointerType==='touch'?.35:.25)+360)%360;st.pitch=Math.min(76,Math.max(30,st.pitch-(e.clientY-drag.y)*.2));drag.x=e.clientX;drag.y=e.clientY;});
 addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
 addEventListener('pointercancel',()=>drag=null);
 const clampZ=z=>Math.min(21.5,Math.max(14,z));
@@ -354,6 +375,11 @@ function streetName(){
 function dist(a,b,c,d){const R=6371,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return R*Math.hypot(x,y);}
 function loop(t){
  if(!started)return;
+ try{step(t);}catch(e){console.warn(e);}
+ requestAnimationFrame(loop);
+}
+let lastCam='';
+function step(t){
  const dt=Math.min(.1,(t-last)/1000);last=t;
  let fwd=0,turn=0,side=0;
  if(jid!==null){fwd=-jy;side=jx;}
@@ -375,16 +401,14 @@ function loop(t){
  st.moving+=(mv-st.moving)*Math.min(1,dt*8);
  phase+=dt*(kmh>10?11:7)*mv;
  const H=innerHeight;
- map.jumpTo({center:[st.lng,st.lat],bearing:st.heading,pitch:st.pitch,zoom:st.zoom,padding:mode==='cam'?{top:0,bottom:0,left:0,right:0}:{top:H*.32,bottom:0,left:0,right:0}});
- map.triggerRepaint();
- if(t-infoT>300){infoT=t;
-  let el=null;try{el=map.terrain?Math.round(map.terrain.getElevationForLngLatZoom(new maplibregl.LngLat(st.lng,st.lat),map.transform.tileZoom)):null;}catch(e){}
+ const cam=[st.lng.toFixed(7),st.lat.toFixed(7),st.heading.toFixed(1),st.pitch.toFixed(1),st.zoom.toFixed(2),H,mode].join();
+ if(cam!==lastCam||st.moving>.02){lastCam=cam;map.jumpTo({center:[st.lng,st.lat],bearing:st.heading,pitch:st.pitch,zoom:st.zoom,padding:mode==='cam'?{top:0,bottom:0,left:0,right:0}:{top:H*.32,bottom:0,left:0,right:0}});map.triggerRepaint();}
+ if(t-infoT>900){infoT=t;
   $('place').textContent=streetName()||'Andijon';
-  $('stats').textContent=(el!=null?'balandlik '+el+' m · ':'')+Math.round(kmh*mv)+' km/soat';
+  $('stats').textContent=Math.round(kmh*mv)+' km/soat';
   if(miniMk){miniMk.setLngLat([st.lng,st.lat]);mini.setCenter([st.lng,st.lat]);}
  }
  if(t-saveT>3000){saveT=t;try{localStorage.setItem('andijon3d',JSON.stringify({lng:st.lng,lat:st.lat,heading:st.heading,mode}));}catch(e){}}
- requestAnimationFrame(loop);
 }
 }
 </script>
