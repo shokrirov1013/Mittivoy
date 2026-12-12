@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #joy{position:fixed;left:24px;bottom:28px;width:140px;height:140px;border-radius:50%;z-index:6;display:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:rgba(255,255,255,.32);border:2px solid rgba(255,255,255,.7);pointer-events:none}
 #joy i{position:absolute;font:700 12px system-ui;color:rgba(255,255,255,.65);font-style:normal;pointer-events:none}
+#zb{position:fixed;right:22px;bottom:186px;z-index:6;display:none;flex-direction:column;gap:8px}#zb button{width:52px;height:52px;border-radius:50%;font-size:26px;font-weight:700;line-height:1}
 #mini{position:fixed;right:12px;bottom:18px;width:150px;height:150px;border-radius:50%;z-index:6;display:none;border:3px solid rgba(255,255,255,.75);background:#c9c3b2}
 #help{position:fixed;left:50%;top:114px;transform:translateX(-50%);z-index:5;padding:6px 12px;font-size:12px;display:none;text-align:center;max-width:calc(100% - 24px)}
 #panel{position:fixed;top:64px;right:10px;z-index:8;width:min(320px,calc(100% - 20px));max-height:calc(100% - 90px);overflow:auto;padding:10px;display:none}
@@ -51,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   <h1>Andijon <b>3D</b></h1>
   <p>Butun shahar: 80 mingga yaqin bino, barcha ko'chalar nomi bilan. Qahramonni tanlang va istalgan joyga yuring.</p>
   <div class="cards">
-    <button class="card" data-m="cam"><svg viewBox="0 0 64 84"><rect x="8" y="26" width="40" height="30" rx="6" fill="#cfe9f5"/><circle cx="28" cy="41" r="10" fill="#0a7fa6"/><circle cx="28" cy="41" r="5" fill="#0d1b24"/><path d="M48 34l10-6v26l-10-6z" fill="#cfe9f5"/></svg><span>Kamera</span><small>o'z ko'zingiz bilan</small></button>
+    <button class="card" data-m="cam"><svg viewBox="0 0 64 84"><rect x="8" y="26" width="40" height="30" rx="6" fill="#cfe9f5"/><circle cx="28" cy="41" r="10" fill="#0a7fa6"/><circle cx="28" cy="41" r="5" fill="#0d1b24"/><path d="M48 34l10-6v26l-10-6z" fill="#cfe9f5"/></svg><span>Kamera</span><small>xarita kabi uchib ko'rish</small></button>
     <button class="card on" data-m="boy"><svg viewBox="0 0 64 84"><rect x="20" y="4" width="24" height="9" rx="2" fill="#111"/><path d="M22 8h20" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="32" cy="18" r="9" fill="#e9b894"/><rect x="21" y="28" width="22" height="24" rx="5" fill="#1f5fa8"/><rect x="14" y="30" width="6" height="20" rx="3" fill="#1f5fa8"/><rect x="44" y="30" width="6" height="20" rx="3" fill="#1f5fa8"/><rect x="23" y="51" width="8" height="28" rx="3" fill="#2b2b33"/><rect x="33" y="51" width="8" height="28" rx="3" fill="#2b2b33"/></svg><span>O'g'il bola</span><small>do'ppili yigitcha</small></button>
     <button class="card" data-m="girl"><svg viewBox="0 0 64 84"><circle cx="32" cy="17" r="11" fill="#2a160c"/><rect x="21" y="16" width="5" height="34" rx="2.5" fill="#2a160c"/><rect x="38" y="16" width="5" height="34" rx="2.5" fill="#2a160c"/><circle cx="32" cy="19" r="9" fill="#e9b894"/><path d="M22 30h20l8 34H14z" fill="#d6246e"/><path d="M18 46h28M16 55h32" stroke="#ffd23f" stroke-width="3"/><path d="M20 38h24" stroke="#22a3d6" stroke-width="3"/><rect x="25" y="64" width="6" height="16" rx="3" fill="#e9b894"/><rect x="33" y="64" width="6" height="16" rx="3" fill="#e9b894"/></svg><span>Qiz bola</span><small>atlas ko'ylakda</small></button>
   </div>
@@ -68,8 +69,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 <div id="speeds" class="glass"></div>
 <div id="panel" class="glass"><input id="q" placeholder="Joy yoki ko'cha nomi…" autocomplete="off"><div id="res"></div></div>
 <div id="joy"><i style="left:50%;top:6px;transform:translateX(-50%)">W</i><i style="left:50%;bottom:6px;transform:translateX(-50%)">S</i><i style="left:8px;top:50%;transform:translateY(-50%)">A</i><i style="right:8px;top:50%;transform:translateY(-50%)">D</i><div id="knob"></div></div>
+<div id="zb"><button class="glass" id="zin" aria-label="Yaqinlashish">+</button><button class="glass" id="zout" aria-label="Uzoqlashish va balandga">−</button></div>
 <canvas id="mini" width="300" height="300"></canvas>
-<div id="help" class="glass">W A S D — yurish · Shift — yugurish · ekranni sichqoncha bilan suring — kamera · g'ildirak — yaqin/uzoq</div>
+<div id="help" class="glass">W A S D — yurish · ekranni suring — aylantirish · g'ildirak yoki + / − — yaqinlashish va balandga ko'tarilish</div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -83,9 +85,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 {
 const $=id=>document.getElementById(id);
 const Q=DATA.q, MOBILE=matchMedia('(pointer:coarse)').matches;
-const CELL=200, R_SHOW=MOBILE?520:750, R_KEEP=R_SHOW+250;
+const CELL=200,R_CAP=MOBILE?1100:2000;let R_SHOW=MOBILE?520:750,R_KEEP=R_SHOW+250;
 let mode='boy';
-const st={x:0,z:0,yaw:0,face:0,camYaw:0,camPitch:16,dist:7,moving:0,speedIx:0};
+const st={x:0,z:0,yaw:0,face:0,camYaw:0,camPitch:16,dist:7,mapDist:120,mapPitch:50,moving:0,speedIx:0};
 try{const s=JSON.parse(localStorage.getItem('andijon3d_v2')||'null');if(s){Object.assign(st,{x:s.x,z:s.z,camYaw:s.camYaw||0});mode=s.mode||mode;}}catch(e){}
 
 /* ---------- renderer / scene ---------- */
@@ -96,11 +98,11 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
 const FOG=0xc9dbe6;scene.fog=new THREE.Fog(FOG,R_SHOW*.45,R_SHOW);
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.4,4000);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.4,12000);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 { // sky dome
- const g=new THREE.SphereGeometry(3000,24,12),c=[],p=g.attributes.position;
- for(let i=0;i<p.count;i++){const t=Math.max(0,p.getY(i)/3000);const col=new THREE.Color(FOG).lerp(new THREE.Color(0x4f97d6),Math.pow(t,.6));c.push(col.r,col.g,col.b);}
+ const g=new THREE.SphereGeometry(9000,24,12),c=[],p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const t=Math.max(0,p.getY(i)/9000);const col=new THREE.Color(FOG).lerp(new THREE.Color(0x4f97d6),Math.pow(t,.6));c.push(col.r,col.g,col.b);}
  g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
  const sky=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));sky.renderOrder=-1;scene.add(sky);scene.userData.sky=sky;
 }
@@ -301,7 +303,7 @@ const tiles=new Map();const tl=new THREE.TextureLoader();tl.setCrossOrigin('anon
 function updTiles(){
  if(!satOK)return;
  const lng=L0+st.x/KX,lat=A0-st.z/KY;const need=new Set();
- for(const [z,R,y] of [[16,2,.005],[18,2,.015]]){
+ for(const [z,R,y] of [[14,2,.002],[16,2,.005],[18,2,.015]]){
   const n=Math.pow(2,z),tx=Math.floor((lng+180)/360*n),ty=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
   for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const k=z+'/'+(tx+i)+'/'+(ty+j);need.add(k);
    if(!tiles.has(k)){const X=tx+i,Y=ty+j;const [xa,za]=toXZ(t2lng(X,z),t2lat(Y,z)),[xb,zb]=toXZ(t2lng(X+1,z),t2lat(Y+1,z));
@@ -317,14 +319,14 @@ const crownGeo=new THREE.IcosahedronGeometry(1,1),trunkGeo=new THREE.CylinderGeo
 const GREENS=['#4f7d3a','#5f8f41','#3f6e35','#6d9a4a','#557f3c'].map(C);
 function inBuilding(x,z,pad=0){const [ci,cj]=cellOf(x,z);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const c=cells.get(key(i,j));if(!c)continue;for(const b of c.b){if(x<b.x0-pad||x>b.x1+pad||z<b.z0-pad||z>b.z1+pad)continue;if(pip(b,x,z))return b;}}return null;}
 function pip(b,x,z){const P=b.pts,n=b.n;let ins=false;for(let k=0,m=n-1;k<n;m=k++){const xi=P[2*k],zi=P[2*k+1],xj=P[2*m],zj=P[2*m+1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
-function buildCell(c){
+function buildCell(c,dist=0){
  const bufs={house:new Buf(),panel:new Buf(),comm:new Buf(),plain:new Buf(),roof:new Buf()};
  for(const b of c.b)addBuilding(b,bufs);
  const g=new THREE.Group();
  for(const k in bufs){const geo=bufs[k].geo();if(!geo)continue;const m=new THREE.Mesh(geo,MAT[k]);m.castShadow=true;m.receiveShadow=true;g.add(m);}
  // trees along streets
  const T=[];
- for(const s of c.r){if(s.c<2||s.c>5)continue;const dx=s.bx-s.ax,dz=s.bz-s.az,l=Math.hypot(dx,dz);if(l<4)continue;const ux=dx/l,uz=dz/l,off=RW[s.c]/2+1.7;
+ if(dist<900)for(const s of c.r){if(s.c<2||s.c>5)continue;const dx=s.bx-s.ax,dz=s.bz-s.az,l=Math.hypot(dx,dz);if(l<4)continue;const ux=dx/l,uz=dz/l,off=RW[s.c]/2+1.7;
   for(let t=3;t<l;t+=s.c===5?13:9){for(const side of [-1,1]){const r=hash(Math.floor(s.ax*7+s.az*13+t*31+side*5));if(r<.25)continue;const x=s.ax+ux*t-uz*off*side,z=s.az+uz*t+ux*off*side;if(inBuilding(x,z,.8))continue;T.push(x,z,r);if(T.length>2400)break;}}}
  const nt=T.length/3;
  if(nt){const tr=new THREE.InstancedMesh(trunkGeo,MAT.trunk,nt),cr=new THREE.InstancedMesh(crownGeo,MAT.crown,nt);const M=new THREE.Matrix4(),q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
@@ -342,7 +344,7 @@ function updCells(budget){
   if(d<R_SHOW+CELL*.7){if(!c.mesh)todo.push([d,c]);else c.mesh.visible=true;}else if(c.mesh)c.mesh.visible=false;}
  for(const c of cells.values())if(c.mesh&&Math.hypot((c.i+.5)*CELL-st.x,(c.j+.5)*CELL-st.z)>R_KEEP+CELL)disposeCell(c);
  todo.sort((a,b)=>a[0]-b[0]);
- let k=0;for(const [d,c] of todo){if(performance.now()-t0>budget){for(const [d2] of todo.slice(k))if(d2<320)nearMissing++;return todo.length-k;}buildCell(c);k++;}
+ let k=0;for(const [d,c] of todo){if(performance.now()-t0>budget){for(const [d2] of todo.slice(k))if(d2<320)nearMissing++;return todo.length-k;}buildCell(c,d);k++;}
  return 0;
 }
 
@@ -403,8 +405,8 @@ document.querySelectorAll('.card').forEach(c=>{c.classList.toggle('on',c.dataset
 let started=false;
 $('go').onclick=()=>{started=true;$('start').style.display='none';$('hud').style.display='flex';$('speeds').style.display='flex';$('joy').style.display='block';$('mini').style.display='block';
  if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('help').style.display='block';
- st.camPitch=mode==='cam'?0:16;st.face=st.camYaw;};
-$('bMode').onclick=()=>{started=false;$('start').style.display='flex';$('go').textContent='Davom etish';$('loadTxt').textContent='';['hud','speeds','joy','mini','panel','help'].forEach(i=>$(i).style.display='none');};
+ st.camPitch=16;st.face=st.camYaw;$('zb').style.display='flex';};
+$('bMode').onclick=()=>{started=false;$('start').style.display='flex';$('go').textContent='Davom etish';$('loadTxt').textContent='';['hud','speeds','joy','mini','panel','help','zb'].forEach(i=>$(i).style.display='none');};
 $('speeds').innerHTML=SPEEDS.map((s,i)=>`<button data-i="${i}" class="${i?'':'on'}">${s[0]}</button>`).join('');
 $('speeds').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.speedIx=+b.dataset.i;[...$('speeds').children].forEach(x=>x.classList.toggle('on',x===b));};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -432,12 +434,15 @@ function jmove(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.
 const cv=$('c');let drag=null,pinch=0;
 cv.addEventListener('pointerdown',e=>{if(!started||drag||pinch)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
 addEventListener('pointermove',e=>{if(!drag||pinch||e.pointerId!==drag.id)return;const k=e.pointerType==='touch'?.32:.22;st.camYaw=(st.camYaw+(e.clientX-drag.x)*k+360)%360;
- st.camPitch=mode==='cam'?Math.max(-35,Math.min(45,st.camPitch-(e.clientY-drag.y)*k*.6)):Math.max(3,Math.min(75,st.camPitch+(e.clientY-drag.y)*k*.6));drag.x=e.clientX;drag.y=e.clientY;});
+ if(mode==='cam')st.mapPitch=Math.max(4,Math.min(89,st.mapPitch+(e.clientY-drag.y)*k*.6));else st.camPitch=Math.max(3,Math.min(75,st.camPitch+(e.clientY-drag.y)*k*.6));drag.x=e.clientX;drag.y=e.clientY;});
 addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});addEventListener('pointercancel',()=>drag=null);
-cv.addEventListener('wheel',e=>{e.preventDefault();st.dist=Math.max(2.5,Math.min(60,st.dist*Math.exp(e.deltaY*.0012)));},{passive:false});
+function zoom(f){if(mode==='cam')st.mapDist=Math.max(3,Math.min(4000,st.mapDist*f));else st.dist=Math.max(2.5,Math.min(250,st.dist*f));}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012));},{passive:false});
+let zHold=0;const zh=f=>e=>{e.preventDefault();zHold=f;};['zin','zout'].forEach((id,i)=>{const b=$(id);b.addEventListener('pointerdown',zh(i?1:-1));['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>zHold=0));});
+addEventListener('keydown',e=>{if(e.code==='Equal'||e.code==='NumpadAdd'||e.code==='KeyR')zHold=-1;if(e.code==='Minus'||e.code==='NumpadSubtract'||e.code==='KeyF')zHold=1;});addEventListener('keyup',e=>{if(['Equal','NumpadAdd','KeyR','Minus','NumpadSubtract','KeyF'].includes(e.code))zHold=0;});
 const td=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
 cv.addEventListener('touchstart',e=>{if(e.targetTouches.length===2){drag=null;pinch=td(e.targetTouches);}},{passive:true});
-cv.addEventListener('touchmove',e=>{if(e.targetTouches.length===2&&pinch){const d=td(e.targetTouches);st.dist=Math.max(2.5,Math.min(60,st.dist*pinch/d));pinch=d;}},{passive:true});
+cv.addEventListener('touchmove',e=>{if(e.targetTouches.length===2&&pinch){const d=td(e.targetTouches);zoom(pinch/d);pinch=d;}},{passive:true});
 cv.addEventListener('touchend',e=>{if(e.targetTouches.length<2)pinch=0;},{passive:true});
 
 /* ---------- loop ---------- */
@@ -468,11 +473,14 @@ function step(t,dt){
  if(keys.ArrowLeft||keys.KeyQ)st.camYaw=(st.camYaw-90*dt+360)%360;if(keys.ArrowRight||keys.KeyE)st.camYaw=(st.camYaw+90*dt)%360;
  const mv=Math.min(1,Math.hypot(fwd,side));
  let sp=SPEEDS[st.speedIx][1];if(keys.ShiftLeft||keys.ShiftRight)sp=Math.max(sp*2.4,4.2);
+ if(mode==='cam')sp*=Math.max(1,st.mapDist/12);
+ if(zHold)zoom(Math.exp(zHold*dt*1.6));
  if(mv>.05){
   $('help').style.display='none';
   const a=st.camYaw*Math.PI/180,mx=(Math.sin(a)*fwd+Math.cos(a)*side)*sp*dt,mz=(-Math.cos(a)*fwd+Math.sin(a)*side)*sp*dt;
   const nx=st.x+mx,nz=st.z+mz;
-  if(!inBuilding(nx,nz,0))[st.x,st.z]=[nx,nz];else if(!inBuilding(nx,st.z,0))st.x=nx;else if(!inBuilding(st.x,nz,0))st.z=nz;
+  if(mode==='cam'){st.x=Math.max(minX-500,Math.min(maxX+500,nx));st.z=Math.max(minZ-500,Math.min(maxZ+500,nz));}
+  else if(!inBuilding(nx,nz,0))[st.x,st.z]=[nx,nz];else if(!inBuilding(nx,st.z,0))st.x=nx;else if(!inBuilding(st.x,nz,0))st.z=nz;
   const target=st.camYaw+Math.atan2(side,fwd)*180/Math.PI;const d=((target-st.face)%360+540)%360-180;st.face=(st.face+d*Math.min(1,dt*10)+360)%360;
  }
  st.moving+=(mv-st.moving)*Math.min(1,dt*8);phase+=dt*(sp>3?11:7)*mv;
@@ -480,15 +488,18 @@ function step(t,dt){
  av.position.set(st.x,0,st.z);av.rotation.y=Math.PI-st.face*Math.PI/180;
  const u=av.userData,sw=Math.sin(phase)*.65*st.moving;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-sw*.8;u.armR.rotation.x=sw*.8;
  const a=st.camYaw*Math.PI/180;
- if(mode==='cam'){const p=st.camPitch*Math.PI/180;camera.position.set(st.x,1.65,st.z);look.set(st.x+Math.sin(a)*Math.cos(p),1.65+Math.sin(p),st.z-Math.cos(a)*Math.cos(p));camera.lookAt(look);camInit=false;}
+ if(mode==='cam'){boy.visible=girl.visible=false;const p=st.mapPitch*Math.PI/180,D=st.mapDist;const want=new THREE.Vector3(st.x-Math.sin(a)*Math.cos(p)*D,Math.max(1.2,Math.sin(p)*D),st.z+Math.cos(a)*Math.cos(p)*D);
+  if(!camInit){camPos.copy(want);camInit=true;}else camPos.lerp(want,Math.min(1,dt*10));camera.position.copy(camPos);camera.lookAt(st.x,0,st.z);}
  else{const p=st.camPitch*Math.PI/180;let D=st.dist;const cw=D=>new THREE.Vector3(st.x-Math.sin(a)*Math.cos(p)*D,1.5+Math.sin(p)*D,st.z+Math.cos(a)*Math.cos(p)*D);let want=cw(D);
   for(let k=0;k<12&&D>1.6;k++){const hb=inBuilding(want.x,want.z,.3);if(!hb||want.y>hb.H+3)break;D*=.8;want=cw(D);}
   if(!camInit){camPos.copy(want);camInit=true;}else camPos.lerp(want,Math.min(1,dt*12));camera.position.copy(camPos);camera.lookAt(st.x,1.35,st.z);}
- sun.position.set(st.x+80,160,st.z+60);sun.target.position.set(st.x,0,st.z);scene.userData.sky.position.set(st.x,0,st.z);
+ sun.position.set(st.x+80,160,st.z+60);sun.target.position.set(st.x,0,st.z);scene.userData.sky.position.set(camera.position.x,0,camera.position.z);
+ {const want=Math.min(R_CAP,(MOBILE?520:750)+Math.max(0,camera.position.y-20)*2.2);R_SHOW+=(want-R_SHOW)*Math.min(1,dt*3);R_KEEP=R_SHOW+250;scene.fog.near=R_SHOW*.5;scene.fog.far=R_SHOW*1.05;
+  const sh=Math.min(400,70+camera.position.y*.6);if(Math.abs(sun.shadow.camera.right-sh)>15){Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,far:400+sh*2});sun.position.set(st.x+80*sh/70,160*sh/70,st.z+60*sh/70);sun.shadow.camera.updateProjectionMatrix();}else sun.position.set(st.x+80*sh/70,160*sh/70,st.z+60*sh/70);}
  if(pending||t-tCell>500){tCell=t;pending=updCells(5);}
  if(t-tTile>700){tTile=t;updTiles();}
- if(t-tInfo>400){tInfo=t;$('place').textContent=streetName()||'Andijon';$('stats').textContent=Math.round(sp*mv*3.6)+' km/soat';drawMini();
-  PLACES.forEach((p,i)=>{LBL[i].visible=Math.hypot(p.x-st.x,p.z-st.z)<260;});}
+ if(t-tInfo>400){tInfo=t;$('place').textContent=streetName()||'Andijon';$('stats').textContent=mode==='cam'?'balandlik '+Math.round(camera.position.y)+' m':Math.round(sp*mv*3.6)+' km/soat';drawMini();
+  const lr=Math.max(260,Math.min(1500,camera.position.y*3));PLACES.forEach((p,i)=>{const L=LBL[i];L.visible=Math.hypot(p.x-st.x,p.z-st.z)<lr;if(L.visible){const k=Math.max(1,camera.position.distanceTo(L.position)/70);if(!L.userData.s)L.userData.s=L.scale.clone();L.scale.copy(L.userData.s).multiplyScalar(k);}});}
  if(t-tSave>3000){tSave=t;try{localStorage.setItem('andijon3d_v2',JSON.stringify({x:st.x,z:st.z,camYaw:st.camYaw,mode}));}catch(e){}}
 }
 requestAnimationFrame(frame);
